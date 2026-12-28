@@ -63,8 +63,8 @@
       try {
         new Notification(next === 30 ? '¡Feliz Cumpleaños! 🎂' : `¡Tu regalo del día ${next} te espera! 🎁`, {
           body: next === 30 ? 'Hoy tienes preparado tu regalo especial de cumpleaños. ♡' : `Tienes el regalito del día ${next} listo para abrir hoy. ¡Ven a descubrirlo! ♡`,
-          icon: 'assets/gift-icon.png',
-          badge: 'assets/gift-icon.png',
+          icon: 'assets/gift-icon-192.png',
+          badge: 'assets/gift-icon-192.png',
           tag: 'daily-gift'
         });
         localStorage.setItem(notifiedKey, 'true');
@@ -199,10 +199,10 @@
       const description = pending ? 'Reto pendiente. Continuar' : open ? 'Abierto. Volver a ver' : ready ? 'Disponible. Abrir regalo' : sleeping ? 'Bloqueado hasta completar el día 29' : current === 'date' ? `Se abre el ${formatDate(day)}` : 'Bloqueado. Completa los regalos anteriores';
       button.setAttribute('aria-label', `${day === 30 ? label : `Día ${day}`}. ${description}`);
       // Keep locked buttons focusable so their explanation is available by keyboard.
-      const icon = open ? pending ? '✳' : '♡' : ready ? '✧' : lock;
+      const icon = open ? pending ? '✧' : '♡' : ready ? '✧' : lock;
       const heartSvg = '<svg class="tile-heart-bg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
       const thumbContent = pending
-        ? '<span class="tile-heart-pending">✳</span>'
+        ? '<span class="tile-heart-pending">✧</span>'
         : `<div class="tile-heart-thumb"><img class="tile-heart-img" src="${content(day).image || 'assets/star.svg'}" alt="" loading="lazy"></div>`;
       const sparkles = '<span class="sparkle sp-1">✦</span><span class="sparkle sp-2">✧</span><span class="sparkle sp-3">✦</span>';
       const center = sleeping
@@ -293,14 +293,33 @@
     const fitImage = () => {
       const sideways = Math.abs(item.imageRotation || 0) % 180 === 90;
       const fullRatio = sideways ? image.naturalHeight / image.naturalWidth : image.naturalWidth / image.naturalHeight;
-      const crop = item.imageCrop ? item.imageCrop : { x: 0, y: 0, width: 1, height: 1 };
-      const ratio = fullRatio * crop.width / crop.height;
+      // Limitar la proporción entre 4:5 (vertical) y 4:3 (horizontal) para que todas tengan un tamaño parecido
+      const ratio = Math.min(4 / 3, Math.max(4 / 5, fullRatio));
+      const maxH = item.displayHeight || 58;
       frame.style.aspectRatio = String(ratio);
-      frame.style.width = `min(100%, ${ratio * 430}px, ${ratio * (item.displayHeight || 52)}dvh)`;
-      image.style.width = `${100 * (sideways ? image.naturalWidth / image.naturalHeight : 1) / crop.width}%`;
-      image.style.height = `${100 * (sideways ? image.naturalHeight / image.naturalWidth : 1) / crop.height}%`;
-      image.style.left = `${100 * (0.5 - crop.x) / crop.width}%`;
-      image.style.top = `${100 * (0.5 - crop.y) / crop.height}%`;
+      frame.style.width = `min(100%, ${(ratio * maxH).toFixed(2)}dvh)`;
+      frame.style.maxWidth = '100%';
+      frame.style.maxHeight = '';
+      if (sideways) {
+        // Al rotar 90°, ancho y alto visuales se intercambian respecto al contenedor
+        const frameW = frame.clientWidth || 1;
+        const frameH = frame.clientHeight || 1;
+        const scale = Math.max(frameH / image.naturalWidth, frameW / image.naturalHeight);
+        image.style.width = `${(image.naturalWidth * scale / frameW) * 100}%`;
+        image.style.height = `${(image.naturalHeight * scale / frameH) * 100}%`;
+        image.style.left = '50%';
+        image.style.top = '50%';
+        image.style.objectFit = 'cover';
+      } else {
+        image.style.width = '100%';
+        image.style.height = '100%';
+        image.style.left = '50%';
+        image.style.top = '50%';
+        image.style.objectFit = 'cover';
+        image.style.objectPosition = item.imageCrop
+          ? `${((item.imageCrop.x + item.imageCrop.width / 2) * 100).toFixed(1)}% ${((item.imageCrop.y + item.imageCrop.height / 2) * 100).toFixed(1)}%`
+          : '50% 50%';
+      }
       image.style.transform = `translate(-50%, -50%) rotate(${item.imageRotation || 0}deg)`;
       frame.classList.add('photo-loaded');
     };
@@ -320,7 +339,7 @@
     const pending = item.type === 'puzzle' && !isComplete(day);
     container.replaceChildren();
     container.append(element('p', 'eyebrow', day === 30 ? '17 DE ENERO · FELIZ CUMPLEAÑOS' : `${formatDate(day)} · PARA TI`));
-    container.append(element('div', 'dialog-symbol', item.type === 'plan' ? '✧' : item.type === 'puzzle' ? '✳' : '♡'));
+    container.append(element('div', 'dialog-symbol', item.type === 'plan' ? '✧' : item.type === 'puzzle' ? '✧' : '♡'));
     const heading = element('h2', '', item.title);
     heading.id = 'dialog-title';
     container.append(heading);
